@@ -37,6 +37,9 @@ def dispatch(request, workspace=None):
     if action=='material_validate':return {'material':prepare_material(request['material'])}
     if action=='catalogue_list':return {'materials':catalogue_summaries()}
     if action=='catalogue_get':return {'material':catalogue_material(request['name'])}
+    if action=='match_stack':
+        from stack_matching import match_stack
+        return match_stack(request['project'], request.get('options', {}))
     if action=='optimize':
         from optimization import optimize
         return optimize(request['project'],request['variables'],request.get('max_evaluations',12000),options=request.get('options'))

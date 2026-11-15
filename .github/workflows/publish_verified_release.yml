@@ -42,6 +42,7 @@ jobs:
           version=os.environ['VERSION'];tag='v'+version
           assert re.fullmatch(r'\d+\.\d+\.\d+(?:-dev\.[1-9]\d*)?',version)
           assert json.loads(Path('package.json').read_text())['version']==version
+          brand=json.loads(Path('src-tauri/tauri.conf.json').read_text())['productName']
           tag_sha=run('git','rev-parse','HEAD')
           assets=Path('release-assets');assets.mkdir()
           sources={}
@@ -78,7 +79,7 @@ jobs:
               assert reports['portable-location']['actual_host_location_check']
               assert reports['workspace-folders']['saved_project_spectrum_database_catalogue_visible']
               if platform=='Windows':assert reports['workspace-folders']['explorer_window_paths_confirmed']
-              expected=f'OptiLayer-{version}-macOS-arm64.zip' if platform=='macOS' else f'OptiLayer-{version}-Windows-x64-portable.zip'
+              expected=f'{brand}-{version}-macOS-arm64.zip' if platform=='macOS' else f'{brand}-{version}-Windows-x64-portable.zip'
               assert {p.name for p in folder.iterdir()}=={expected,expected+'.sha256'}
               archive=folder/expected
               digest,name=(folder/(expected+'.sha256')).read_text().strip().split(maxsplit=1)
@@ -92,14 +93,14 @@ jobs:
           files=sorted(assets.iterdir());assert len(files)==6
           repo=os.environ['GITHUB_REPOSITORY']
           prefix=f'发布源码：`{tag_sha}`。两端均采用已通过完整验收的 CI 程序包，逐一核对构建源码、检查报告及 SHA256。应用、计算引擎和打包输入与不可变标签一致；只允许 README/docs、发布工作流及三份验收脚本中经过精确比对的 Windows 入口路径修正。\n\n'
-          prefix+='改名后的首次 Windows 验证有旧入口路径遗留；本次分别采用下列成功的平台任务。Windows 使用路径修正后的验收记录，Mac 使用程序输入与标签一致的成功记录；不将同一轮其它平台的失败、排队或取消写成通过。\n\n'
+          if version=='0.3.1':prefix+='改名后的首次 Windows 验证有旧入口路径遗留；本次分别采用下列成功的平台任务。Windows 使用路径修正后的验收记录，Mac 使用程序输入与标签一致的成功记录；不将同一轮其它平台的失败、排队或取消写成通过。\n\n'
           for platform,source in sources.items():
               prefix+=f'- {platform}：[{source["successful_job"]}](https://github.com/{repo}/actions/runs/{source["run"]})，构建源码 `{source["source_sha"]}`。\n'
           notes=prefix+'\n'+run('python','scripts/release_notes.py',tag)+'\n'
           Path('release-notes.md').write_text(notes,encoding='utf-8')
           exists=subprocess.run(['gh','release','view',tag],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
           assert not exists,'Release already exists; preserving all existing assets without replacement'
-          subprocess.run(['gh','release','create',tag,*map(str,files),'--verify-tag',*(['--prerelease','--latest=false'] if '-dev.' in version else ['--latest']),'--title','OptiLayer '+tag,'--notes-file','release-notes.md'],check=True)
+          subprocess.run(['gh','release','create',tag,*map(str,files),'--verify-tag',*(['--prerelease','--latest=false'] if '-dev.' in version else ['--latest']),'--title',brand+' '+tag,'--notes-file','release-notes.md'],check=True)
           published=json.loads(run('gh','api',f'repos/{repo}/releases/tags/{tag}'))
           remote={a['name']:a for a in published['assets']}
           assert set(remote)=={p.name for p in files}

@@ -6,11 +6,11 @@ pub struct DesignJobs(Mutex<HashMap<String, Arc<AtomicBool>>>);
 fn owner(window: &tauri::WebviewWindow, action: &str) -> Result<(), String> {
     let allowed = match window.label() {
         "main" => true,
-        "tool-optimization" => action == "optimize",
+        "tool-optimization" => action == "match_stack",
         "tool-agent" => action == "agent",
         _ => false,
     };
-    if allowed && ["optimize", "agent"].contains(&action) { Ok(()) } else { Err("不允许此窗口执行该分析任务".into()) }
+    if allowed && ["match_stack", "agent"].contains(&action) { Ok(()) } else { Err("不允许此窗口执行该分析任务".into()) }
 }
 #[tauri::command]
 pub async fn design_request(window: tauri::WebviewWindow, app: tauri::AppHandle, id: String, request: serde_json::Value) -> Result<serde_json::Value, String> {

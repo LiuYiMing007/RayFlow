@@ -1,14 +1,15 @@
 import { useEffect, useRef } from "react";
 import Plotly from "plotly.js-basic-dist-min";
 import type { Spectrum, TargetPoint } from "./types";
+type Curve = Pick<Spectrum, "wavelength_nm" | "R_percent" | "T_percent">;
 export default function FitChart({
   original,
   fitted,
   points,
   range,
 }: {
-  original: Spectrum;
-  fitted: Spectrum;
+  original: Curve;
+  fitted: Curve;
   points: TargetPoint[];
   range: number[];
 }) {
@@ -28,7 +29,7 @@ export default function FitChart({
   useEffect(() => {
     if (!host.current) return;
     const traces: unknown[] = [];
-    const interpolate = (s: Spectrum, w: number, channel: "T" | "R") => {
+    const interpolate = (s: Curve, w: number, channel: "T" | "R") => {
       const xs = s.wavelength_nm,
         ys = channel === "T" ? s.T_percent : s.R_percent;
       let j = xs.findIndex((x) => x >= w);

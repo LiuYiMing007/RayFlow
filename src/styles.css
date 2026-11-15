@@ -2297,7 +2297,7 @@ body,
 .agent-tool details fieldset { margin: 10px 0; }
 
 .agent-tool label:has(textarea) { display: grid; }
-/* OptiLayer inverse fitting workbench */
+/* RayFlow inverse fitting workbench */
 .fit-workbench { gap: 14px; padding: 18px; color: #344353; }
 .fit-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; }
 .fit-eyebrow { color:#748595; font-size:10px; letter-spacing:1.5px; }

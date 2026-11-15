@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "OptiLayer",
-  "version": "0.3.1",
+  "productName": "RayFlow",
+  "version": "0.3.2",
   "identifier": "com.tfc.workbench",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "OptiLayer · 光谱",
+        "title": "RayFlow · 光谱",
         "visible": false,
         "width": 1280,
         "height": 820,

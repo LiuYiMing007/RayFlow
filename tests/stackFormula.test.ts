@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateStack, replaceStack } from "../src/stackFormula.ts";
+import {
+  describeStack,
+  generateStack,
+  replaceStack,
+} from "../src/stackFormula.ts";
 import { pasteHorizontal } from "../src/horizontalGrid.ts";
 import type { Project } from "../src/types.ts";
 const project = () =>
@@ -38,7 +42,7 @@ test("stack parser rejects executable input, malformed grammar, undefined groups
   for (const s of [
     "",
     "H;process.exit()",
-    "(HL)",
+    "()",
     "(HL)^0",
     "(HL)^1.5",
     "(HL)^501",
@@ -80,4 +84,27 @@ test("horizontal clipboard preserves substrate-outward order and rejects inconsi
   assert.throws(() => pasteHorizontal(p, 1, 0, "60\t110\n100\t100"));
   assert.throws(() => pasteHorizontal(p, 0, 1, "H\tL"));
   assert.throws(() => pasteHorizontal(p, 4, 0, "1.5"));
+});
+
+test("scoped stack groups and reverse expression preserve order and physical thickness", () => {
+  const p = project();
+  p.group_factors = { "1": 1, "2": 0.99 };
+  const ids = () => `new-${++id}`;
+  const layers = generateStack(
+    p,
+    "(G1 (HL)^8) (G2 (HL)^16 H) G0 L",
+    [...symbols],
+    ids,
+  );
+  assert.equal(layers.length, 50);
+  assert.deepEqual(
+    layers.map((l) => l.group),
+    [...Array(16).fill(1), ...Array(33).fill(2), 0],
+  );
+  assert.equal(layers[16].thickness_nm, 49.5);
+  const { expression, symbols: aliases } = describeStack(p, layers);
+  assert.deepEqual(
+    generateStack(p, expression, aliases, ids).map(({ id, ...l }) => l),
+    layers.map(({ id, ...l }) => l),
+  );
 });

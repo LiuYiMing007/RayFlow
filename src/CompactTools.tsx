@@ -1,11 +1,12 @@
 import StackMaterialInput from "./StackMaterialInput";
 import { useState } from "react";
 import type { Project, Material } from "./types";
+import { patchesBetween } from "./tools/state";
 import type { ToolIntent } from "./tools/useToolHost";
 import CommitNumber from "./CommitNumber";
 import MediumInput from "./MediumInput";
 import { interactiveProject } from "./interactiveModel";
-import { generateStack, type StackSymbol } from "./stackFormula";
+import { describeStack, generateStack, type StackSymbol } from "./stackFormula";
 import { parseResponse } from "./responseEditing";
 export function EnvironmentTable({
   project: p,
@@ -346,7 +347,7 @@ export function GroupTable({
         <summary>说明</summary>
         <p className="engineering-help">
           修改系数同步缩放该组前后表面膜厚，可撤销；0
-          为未分组。自动优化在分析菜单中按实际物理厚度逐层调整，暂不支持组约束。
+          为未分组。分析菜单中的膜堆匹配按表面对照已有组，也可用层号比较临时区段。
         </p>
       </details>
     </section>
@@ -531,6 +532,58 @@ export function StackTool({
     [side, setSide] = useState<"front" | "back">("front"),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const [first, setFirst] = useState("1");
+  const [last, setLast] = useState("");
+  const [group, setGroup] = useState("");
+  const [assigning, setAssigning] = useState(false);
+  async function assignGroup() {
+    const a = Number(first),
+      b = Number(last),
+      g = Number(group);
+    const next = structuredClone(p);
+    const layers = side === "front" ? next.layers : next.back_layers || [];
+    if (
+      !first ||
+      !last ||
+      !group ||
+      ![a, b, g].every(Number.isInteger) ||
+      a < 1 ||
+      b < a ||
+      b > layers.length ||
+      g < 0 ||
+      g > 999
+    ) {
+      setError("输入当前表面内的起止层号及 0–999 的组号");
+      return;
+    }
+    if (
+      g &&
+      next.group_factors?.[g] === 0 &&
+      layers.slice(a - 1, b).some((layer) => layer.thickness_nm > 0)
+    ) {
+      setError("系数为零的组不能接收非零厚度的膜层");
+      return;
+    }
+    if (g)
+      next.group_factors = {
+        ...next.group_factors,
+        [g]: next.group_factors?.[g] ?? 1,
+      };
+    for (const layer of layers.slice(a - 1, b)) layer.group = g;
+    const patches = patchesBetween(p, next);
+    if (!patches.length) return;
+    setAssigning(true);
+    try {
+      await send({ kind: "patch", patches });
+      setPreview(null);
+      setError("");
+      setNotice("已更新组号，物理厚度保持原值。");
+    } catch (error) {
+      setError(String(error));
+    } finally {
+      setAssigning(false);
+    }
+  }
   const films = p.materials.filter(
     (m) => m.role === "film" || m.role === "all",
   );
@@ -584,6 +637,66 @@ export function StackTool({
         </select>
         <span>基底在第 1 层左侧 · λ₀ {p.settings.reference_nm} nm</span>
       </div>
+      <div className="sheet-toolbar">
+        <button
+          disabled={materialBlocked}
+          onClick={() => {
+            try {
+              const draft = describeStack(
+                p,
+                side === "front" ? p.layers : p.back_layers || [],
+              );
+              setExpression(draft.expression);
+              setSymbols(draft.symbols);
+              setMaterialPending({});
+              setPreview(null);
+              setError("");
+              setNotice("已载入当前膜层的表达式草稿。");
+            } catch (e) {
+              setError(String(e));
+            }
+          }}
+        >
+          从当前膜层生成表达式
+        </button>
+      </div>
+      <details className="sheet-help">
+        <summary>给现有膜层分组</summary>
+        <div className="sheet-toolbar">
+          <label>
+            起始层{" "}
+            <input
+              type="number"
+              min={1}
+              value={first}
+              onChange={(e) => setFirst(e.target.value)}
+            />
+          </label>
+          <label>
+            结束层{" "}
+            <input
+              type="number"
+              min={1}
+              value={last}
+              onChange={(e) => setLast(e.target.value)}
+            />
+          </label>
+          <label>
+            组号{" "}
+            <input
+              type="number"
+              min={0}
+              max={999}
+              value={group}
+              onChange={(e) => setGroup(e.target.value)}
+            />
+          </label>
+          <button disabled={assigning} onClick={() => void assignGroup()}>
+            分组并保留物理厚度
+          </button>
+        </div>
+        <p>新组系数为 1。若要保留旧分组，可在匹配窗口直接输入层号区段。</p>
+      </details>
       <textarea
         aria-label="膜堆表达式"
         value={expression}
@@ -726,19 +839,47 @@ export function StackTool({
         </button>
       </div>
       {preview && preview.key === key && (
-        <p>
-          将替换 {preview.expected.length} 层 → {preview.layers.length}{" "}
-          层；总厚度{" "}
-          {preview.layers.reduce((s, l) => s + l.thickness_nm, 0).toFixed(4)} nm
-        </p>
+        <>
+          <p>
+            将替换 {preview.expected.length} 层 → {preview.layers.length} 层 ·
+            总厚度{" "}
+            {preview.layers
+              .reduce((sum, l) => sum + l.thickness_nm, 0)
+              .toFixed(4)}{" "}
+            nm
+          </p>
+          <div className="sheet-scroll">
+            <table className="engineering-sheet">
+              <thead>
+                <tr>
+                  <th>层号</th>
+                  <th>材料</th>
+                  <th>组</th>
+                  <th>物理厚度 nm</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.layers.map((layer, i) => (
+                  <tr key={layer.id}>
+                    <td>{i + 1}</td>
+                    <td>{layer.material}</td>
+                    <td>{layer.group || "—"}</td>
+                    <td>{layer.thickness_nm.toFixed(6)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       <details className="sheet-help">
         <summary>说明</summary>
         <p className="engineering-help">
-          支持
-          HLHL、(HL)^5、0.5H、G1(HL)^2；组系数仅计入一次。先预览再替换，替换可一次撤销。表达式暂为窗口草稿，实际生成膜层随项目保存。
+          支持 用 (G1 (HL)^8) (G2 (HL)^16 H)
+          表示两个独立膜堆。先在组窗口定义系数，括号限定组号作用范围，G0
+          恢复未分组。按基底向外顺序预览并替换。表达式为窗口草稿，生成的膜层和组号随项目保存。
         </p>
       </details>
     </section>

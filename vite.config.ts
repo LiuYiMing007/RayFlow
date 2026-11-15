@@ -139,7 +139,7 @@ function engineDevBridge(): Plugin {
             },
           );
           // Stop isolated analysis when the user cancels the request.
-          const analysis = action === "optimize" || action === "agent";
+          const analysis = action === "match_stack" || action === "agent";
           const timer = analysis
             ? setTimeout(() => child.kill(), 300000)
             : undefined;

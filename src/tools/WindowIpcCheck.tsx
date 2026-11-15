@@ -181,27 +181,20 @@ export default function WindowIpcCheck() {
             target.T_percent[target.wavelength_nm.indexOf(wavelength_nm)],
         }));
       const fitRequest = {
-        action: "optimize",
+        action: "match_stack",
         project: fitProject,
-        variables: [
-          {
-            side: "front",
-            id: fitProject.layers[0].id,
-            min_nm: 30,
-            max_nm: 120,
-          },
-        ],
-        max_evaluations: 80,
+        options: { percent: 10, ranges: [["front", 1, 1]] },
       };
-      const fit = await invoke<{ initial_rmse: number; final_rmse: number }>(
-        "design_request",
-        { id: "native-fit", request: fitRequest },
-      );
-      if (!(fit.final_rmse < fit.initial_rmse * 0.01))
-        throw new Error("原生优化未改善目标误差");
+      const fit = await invoke<{
+        initial_rmse: number;
+        candidates: { rmse: number }[];
+      }>("design_request", { id: "native-fit", request: fitRequest });
+      const best = Math.min(...fit.candidates.map((row) => row.rmse));
+      if (!(best < fit.initial_rmse * 0.01))
+        throw new Error("原生膜堆匹配未恢复已知膜厚偏差");
       report.native_optimization = {
         initial_rmse: fit.initial_rmse,
-        final_rmse: fit.final_rmse,
+        final_rmse: best,
       };
       const cancelled = invoke("design_request", {
         id: "native-cancel",

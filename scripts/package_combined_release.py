@@ -5,7 +5,8 @@ import argparse, hashlib, json, re, zipfile
 def combine_assets(assets, version):
     assets=Path(assets)
     if not re.fullmatch(r'\d+\.\d+\.\d+(?:-dev\.[1-9]\d*)?',version):raise ValueError('Invalid release version')
-    brand = 'OptiLayer' if (assets/f'OptiLayer-{version}-macOS-arm64.zip').exists() else 'TFC'
+    brand = next((name for name in ('RayFlow', 'OptiLayer', 'TFC')
+                  if (assets/f'{name}-{version}-macOS-arm64.zip').exists()), 'TFC')
     sources=[assets/f'{brand}-{version}-macOS-arm64.zip', assets/f'{brand}-{version}-Windows-x64-portable.zip']
     for source in sources:
         expected=source.with_suffix('.zip.sha256').read_text(encoding='utf-8').split()[0]

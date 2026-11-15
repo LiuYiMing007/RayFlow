@@ -1,5 +1,5 @@
 import { AgentTool } from "../DesignTools";
-import OptimizationTool from "../OptimizationTool";
+import StackMatchingTool from "../StackMatchingTool";
 import DistributionWindow from "../DistributionWindow";
 import WindowConfiguration from "../WindowConfiguration";
 import { defaultWindowPreferences } from "../windowPreferences";
@@ -105,7 +105,7 @@ export default function ToolView({
         </p>
       )}
       {id === "optimization" && (
-        <OptimizationTool snapshot={s} send={dispatch} />
+        <StackMatchingTool key={s.scope} snapshot={s} send={dispatch} />
       )}
       {id === "agent" && <AgentTool snapshot={s} send={dispatch} />}
       {id === "distribution" && (

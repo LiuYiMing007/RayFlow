@@ -37,7 +37,7 @@ export default function MenuWindow() {
   return (
     <div className="menu-window-content">
       <strong>
-        {snapshot?.project || "OptiLayer"}
+        {snapshot?.project || "RayFlow"}
         {snapshot?.dirty ? " · 未保存" : ""}
       </strong>
       <span>

@@ -166,7 +166,7 @@
       },
       {
         "id": "analysis.optimization",
-        "label": "膜系自动优化…",
+        "label": "膜堆匹配优化…",
         "implemented": true
       },
       {
@@ -210,7 +210,7 @@
       },
       {
         "id": "help.about",
-        "label": "关于 OptiLayer…",
+        "label": "关于 RayFlow…",
         "implemented": true
       },
       {
@@ -219,7 +219,7 @@
       },
       {
         "id": "file.quit",
-        "label": "退出 OptiLayer",
+        "label": "退出 RayFlow",
         "implemented": true,
         "shortcut": "CmdOrCtrl+Q",
         "platform": "windows"
