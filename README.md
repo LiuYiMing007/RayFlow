@@ -150,7 +150,7 @@ node scripts/run_python.mjs scripts/validate_portable_release.py
 
 ## iOS 随行 App（0.1.0 预览）
 
-`npm run ios:prepare` 准备内置资源，使用 Xcode 打开 `ios/RayFlow.xcodeproj` 运行。SwiftUI / WebKit App 无需电脑或服务器，提供完整 1,211 条材料库、n/k 查询、v1/v2 项目只读导入、正背膜层查阅、本机保存及系统分享。界面为材料、膜系、设置三个入口。当前不含手机光谱计算与项目编辑，未发布已签名 IPA / TestFlight，未完成 iPhone 真机验收。详见 [iOS 使用与构建说明](docs/iOS随行App.md) 和 [更新报告](docs/更新报告/iOS-0.1.0预览更新报告.md)。网页预览仍可使用 `npm run mobile:dev`。
+`npm run ios:prepare` 准备内置资源，使用 Xcode 打开 `ios/RayFlow.xcodeproj` 运行。SwiftUI / WebKit App 无需电脑或服务器，提供完整 1,211 条材料库、n/k 查询、v1/v2 项目只读导入、正背膜层查阅、本机保存及系统分享。界面为材料、膜系、设置三个入口。当前不含手机光谱计算与项目编辑，已将 `com.liuxiaojian.rayflow` 的 0.1.0 构建上传 App Store Connect；Apple 后续处理和内测组分配待核验，未完成 iPhone 真机验收。详见 [TestFlight Build 1 记录](docs/更新报告/iOS-0.1.0-TestFlight-Build1.md)。详见 [iOS 使用与构建说明](docs/iOS随行App.md) 和 [更新报告](docs/更新报告/iOS-0.1.0预览更新报告.md)。网页预览仍可使用 `npm run mobile:dev`。
 
 ### 0.2.3 开发验证
 

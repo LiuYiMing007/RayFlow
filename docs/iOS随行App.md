@@ -22,7 +22,7 @@ npm run ios:prepare
 open ios/RayFlow.xcodeproj
 ```
 
-`ios:prepare` 先进行 TypeScript 检查和手机生产构建，再复制到 `ios/RayFlow/Web`，并从现有项目图标生成 Xcode 需要的 1024px 图标。生成资源、编译产物和本机签名配置均不进入 Git。
+`ios:prepare` 先进行 TypeScript 检查和手机生产构建，再复制到 `ios/RayFlow/Web`，并从现有项目图标生成 Xcode 需要的 1024px 无透明通道图标。生成资源、编译产物和本机签名配置均不进入 Git。
 
 在 Xcode 选择 **RayFlow** scheme 和 iPhone 模拟器运行。也可以使用：
 
@@ -31,7 +31,7 @@ npm run ios:build
 npm run ios:test
 ```
 
-自动测试脚本默认使用本机 iPhone 18 Pro 模拟器；其它环境可在 Xcode 选择已安装的模拟器，或修改 `xcodebuild -destination`。真机运行需要在 Xcode 的 Signing & Capabilities 选择自己的 Team，连接 iPhone 后运行。仓库不包含 Apple 签名身份、证书或描述文件。本次未生成可直接安装到任意 iPhone 的已签名 IPA，未发布 TestFlight / App Store。
+自动测试脚本默认使用本机 iPhone 18 Pro 模拟器；其它环境可在 Xcode 选择已安装的模拟器，或修改 `xcodebuild -destination`。真机运行需要在 Xcode 的 Signing & Capabilities 选择自己的 Team，连接 iPhone 后运行。仓库不包含 Apple 签名身份、证书或描述文件。初版仅有模拟器验收；后续按用户提供的 `com.liuxiaojian.rayflow` 配置 TestFlight 构建，发布结果见 [Build 1 记录](更新报告/iOS-0.1.0-TestFlight-Build1.md)。TestFlight 上传不代表 App Store 正式上架。
 
 网页预览仍可用 `npm run mobile:dev`，它采用 IndexedDB 存储和 HTTPS Service Worker 离线安装，与原生 App 的本机资料独立。
 

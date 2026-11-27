@@ -1,6 +1,7 @@
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const build = spawnSync(
@@ -20,12 +21,25 @@ await cp(
   path.join(icons, "AppIcon.png"),
 );
 if (process.platform === "darwin") {
-  const icon = spawnSync(
-    "sips",
-    ["-z", "1024", "1024", path.join(icons, "AppIcon.png")],
-    { stdio: "ignore" },
-  );
-  if (icon.status !== 0) throw new Error("Unable to prepare iOS app icon");
+  const cache = await mkdtemp(path.join(tmpdir(), "rayflow-icon-"));
+  try {
+    const icon = spawnSync(
+      "xcrun",
+      [
+        "swift",
+        "-module-cache-path",
+        cache,
+        path.join(root, "scripts/prepare_ios_icon.swift"),
+        path.join(root, "src-tauri/icons/icon.png"),
+        path.join(icons, "AppIcon.png"),
+      ],
+      { stdio: "inherit" },
+    );
+    if (icon.status !== 0)
+      throw new Error("Unable to prepare opaque iOS app icon");
+  } finally {
+    await rm(cache, { recursive: true, force: true });
+  }
 }
 await writeFile(
   path.join(icons, "Contents.json"),
