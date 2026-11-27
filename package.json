@@ -18,7 +18,10 @@
     "publish:version": "node scripts/git_sync.mjs release",
     "mobile:dev": "vite --config vite.mobile.config.ts",
     "mobile:build": "tsc -b && vite build --config vite.mobile.config.ts",
-    "mobile:preview": "vite preview --config vite.mobile.config.ts --host 0.0.0.0 --port 1421"
+    "mobile:preview": "vite preview --config vite.mobile.config.ts --host 0.0.0.0 --port 1421",
+    "ios:prepare": "node scripts/prepare_ios.mjs",
+    "ios:build": "npm run ios:prepare && xcodebuild -project ios/RayFlow.xcodeproj -scheme RayFlow -sdk iphonesimulator -configuration Debug -derivedDataPath /tmp/rayflow-ios-build CODE_SIGNING_ALLOWED=NO build",
+    "ios:test": "npm run ios:prepare && xcodebuild -project ios/RayFlow.xcodeproj -scheme RayFlow -destination \"platform=iOS Simulator,name=iPhone 18 Pro\" -derivedDataPath /tmp/rayflow-ios-build CODE_SIGNING_ALLOWED=NO test"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",

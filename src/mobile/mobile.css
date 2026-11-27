@@ -360,3 +360,146 @@ nav button[aria-current] {
     padding-right: 28px;
   }
 }
+
+/* Quiet, grouped iPhone layout; all primary controls remain at least 44 pt. */
+:root {
+  --accent: #276957;
+  --curve-n: #29816b;
+  background: #f5f6f4;
+  color: #24332e;
+}
+header {
+  background: #f5f6f4;
+  border: 0;
+  padding-bottom: 10px;
+}
+.brand {
+  letter-spacing: -0.5px;
+  font-size: 22px;
+}
+.brand b {
+  margin-left: 4px;
+}
+.edition {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #398871;
+}
+main {
+  padding-top: 24px;
+}
+h1 {
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -1px;
+}
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #7b8980;
+  margin: 0 0 9px;
+  font-weight: 600;
+}
+.search {
+  border: 0;
+  border-radius: 13px;
+  background: #e9ede8;
+  margin-top: 26px;
+}
+.search input {
+  min-height: 48px;
+}
+.filters select {
+  border: 0;
+  border-radius: 10px;
+  background: #e9ede8;
+  color: #53685d;
+}
+.list {
+  border: 1px solid #e6eae4;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.row {
+  min-height: 74px;
+  padding: 14px 16px;
+  border-bottom-color: #edf0eb;
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.row strong {
+  font-size: 15px;
+}
+.row small {
+  font-size: 11px;
+}
+section,
+figure {
+  border: 1px solid #e6eae4;
+  border-radius: 16px;
+  padding: 18px 16px;
+}
+.readings {
+  background: #f1f6f0;
+  border-radius: 12px;
+  padding: 16px;
+}
+.readings strong {
+  color: #276957;
+}
+.import-button,
+.primary {
+  background: #276957;
+  color: white;
+  border: 0;
+  border-radius: 12px;
+  min-height: 50px;
+}
+nav {
+  background: #fafbf9f2;
+  backdrop-filter: blur(18px);
+  border-color: #e2e8e0;
+}
+nav button[aria-current] {
+  color: #276957;
+  background: transparent;
+  font-weight: 650;
+}
+nav button[aria-current] svg {
+  stroke-width: 2.5;
+}
+.project-row + .project-row {
+  border-top: 1px solid #edf0eb;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: background 0.15s;
+  }
+}
+@media (prefers-contrast: more) {
+  .muted,
+  small,
+  .eyebrow,
+  .edition {
+    color: #475b50;
+  }
+}
+.side-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.side-tabs button {
+  flex: 1;
+}
+.side-tabs button[aria-pressed="true"] {
+  background: #edf4ec;
+  border-color: #9bb9a6;
+}

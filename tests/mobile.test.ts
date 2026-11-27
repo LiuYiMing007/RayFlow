@@ -43,7 +43,7 @@ test("mobile rejects missing materials, invalid thickness and render-unsafe disp
     { ...project, settings: { ...project.settings, step_nm: 0 } },
     { ...project, settings: { ...project.settings, angle_deg: 90 } },
     { ...project, settings: { ...project.settings, polarization: "invalid" } },
-    { ...project, schema_version: 2 },
+    { ...project, schema_version: 3 },
     null,
     {},
     [],
@@ -68,4 +68,42 @@ test("offline verification follows scoped deployment and current hashed resource
   assert.ok(urls.includes("https://example.test/verify/mobile.html"));
   assert.ok(urls.includes("https://example.test/verify/assets/main-abc.js"));
   assert.ok(!urls.some((u) => u.includes("external.test")));
+});
+
+test("mobile preserves v2 finite substrate, back layers and effective group factors", () => {
+  const v2 = {
+    ...project,
+    schema_version: 2,
+    settings: {
+      ...project.settings,
+      substrate_model: "incoherent",
+      substrate_thickness_mm: 1,
+      exit_material: "AIR",
+      first_surface: "back",
+    },
+    back_layers: [
+      { id: "back", material: "SIO2", thickness_nm: 100, group: 2 },
+    ],
+    group_factors: { "2": 1.03 },
+  };
+  assert.deepEqual(parsePocketProject(JSON.stringify(v2)), v2);
+  const zero = { ...v2, group_factors: { "2": 0 } };
+  assert.deepEqual(parsePocketProject(JSON.stringify(zero)), zero);
+  for (const changed of [
+    { ...v2, back_layers: {} },
+    {
+      ...v2,
+      back_layers: [{ id: "back", material: "MISSING", thickness_nm: 100 }],
+    },
+    { ...v2, settings: { ...v2.settings, substrate_thickness_mm: -1 } },
+    { ...v2, group_factors: { "2": -1 } },
+    { ...v2, group_factors: { "0": 1 } },
+    {
+      ...v2,
+      back_layers: [
+        { id: "back", material: "SIO2", thickness_nm: 100, group: "2" },
+      ],
+    },
+  ])
+    assert.throws(() => parsePocketProject(JSON.stringify(changed)));
 });

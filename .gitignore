@@ -51,3 +51,13 @@ Workspaces/
 
 # Local PDF extraction and QA scratch
 tmp/
+
+# Generated iOS resources, signing and local Xcode state
+ios/RayFlow/Web/
+ios/RayFlow/Assets.xcassets/
+ios/build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.ipa
+*.mobileprovision

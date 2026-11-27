@@ -1,3 +1,4 @@
+import { isIOSApp, nativeRequest } from "./native.ts";
 import type { Project } from "../types.ts";
 export interface PocketProject {
   project: Project;
@@ -12,7 +13,7 @@ export function parsePocketProject(text: string): Project {
     typeof x === "number" && Number.isFinite(x);
   if (
     !p ||
-    p.schema_version !== 1 ||
+    ![1, 2].includes(p.schema_version) ||
     typeof p.id !== "string" ||
     !p.id ||
     typeof p.name !== "string" ||
@@ -24,7 +25,11 @@ export function parsePocketProject(text: string): Project {
     throw new Error(
       "请选择桌面版导出的项目 JSON，不支持直接读取 TFD 或 SQLite",
     );
-  if (p.layers.length > 10000 || p.materials.length > 10000)
+  if (
+    p.layers.length > 10000 ||
+    p.materials.length > 10000 ||
+    (p.back_layers?.length ?? 0) > 10000
+  )
     throw new Error("项目数据过大");
   if (
     p.materials.some(
@@ -37,16 +42,20 @@ export function parsePocketProject(text: string): Project {
     )
   )
     throw new Error("材料快照不完整");
+  if (p.back_layers !== undefined && !Array.isArray(p.back_layers))
+    throw new Error("背面膜层数据不完整");
   const names = new Set(p.materials.map((m) => m.name));
   if (
-    p.layers.some(
+    [...p.layers, ...(p.back_layers ?? [])].some(
       (l) =>
         !l ||
         typeof l.id !== "string" ||
         typeof l.material !== "string" ||
         !names.has(l.material) ||
         !finite(l.thickness_nm) ||
-        l.thickness_nm < 0,
+        l.thickness_nm < 0 ||
+        (l.group !== undefined &&
+          (!Number.isInteger(l.group) || l.group < 0 || l.group > 999)),
     )
   )
     throw new Error("膜层数据不完整或引用了缺失的材料");
@@ -72,6 +81,26 @@ export function parsePocketProject(text: string): Project {
     typeof s.incident_material !== "string"
   )
     throw new Error("计算参数不完整");
+  if (
+    (s.substrate_model !== undefined &&
+      !["semi_infinite", "incoherent", "coherent"].includes(
+        s.substrate_model,
+      )) ||
+    (s.substrate_thickness_mm !== undefined &&
+      (!finite(s.substrate_thickness_mm) || s.substrate_thickness_mm <= 0)) ||
+    (s.first_surface !== undefined &&
+      !["front", "back"].includes(s.first_surface)) ||
+    (s.exit_material !== undefined && typeof s.exit_material !== "string") ||
+    (p.group_factors !== undefined &&
+      (!p.group_factors ||
+        typeof p.group_factors !== "object" ||
+        Array.isArray(p.group_factors) ||
+        Object.entries(p.group_factors).some(
+          ([group, factor]) =>
+            !/^[1-9]\d{0,2}$/.test(group) || !finite(factor) || factor < 0,
+        )))
+  )
+    throw new Error("光学环境或组系数不完整");
   return p;
 }
 function db(): Promise<IDBDatabase> {
@@ -87,6 +116,18 @@ export async function projects(action?: {
   save?: PocketProject;
   remove?: string;
 }): Promise<PocketProject[]> {
+  if (isIOSApp()) {
+    const saved = await nativeRequest<PocketProject[]>({
+      op: "projects",
+      ...action,
+    });
+    return saved
+      .map((item) => ({
+        project: parsePocketProject(JSON.stringify(item.project)),
+        importedAt: item.importedAt,
+      }))
+      .sort((a, b) => b.importedAt.localeCompare(a.importedAt));
+  }
   const d = await db();
   try {
     return await new Promise((resolve, reject) => {

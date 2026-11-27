@@ -8,12 +8,16 @@ import {
   ArrowLeft,
   Download,
   Info,
+  Settings,
+  Layers,
 } from "lucide-react";
 import catalogue from "../../engine/data/tfcalc-catalogue.json";
 import type { Material, Project } from "../types";
 import { materialAt, materialLabel, matchesMaterial } from "../materials";
 import { parsePocketProject, projects, type PocketProject } from "./data";
 import "./mobile.css";
+import { exampleProject } from "./example";
+import { isIOSApp, nativeRequest } from "./native";
 import DeviceCheck from "./DeviceCheck";
 import { checkOfflineCache } from "./offline";
 const materials = catalogue.materials as Material[];
@@ -177,7 +181,25 @@ function MaterialDetail({ m, back }: { m: Material; back: () => void }) {
 }
 function ProjectDetail({ p, back }: { p: Project; back: () => void }) {
   const lookup = new Map(p.materials.map((m) => [m.name, m]));
-  function download() {
+  const [side, setSide] = useState<"front" | "back">("front");
+  const layers = side === "front" ? p.layers : (p.back_layers ?? []);
+  const effective = (layer: Project["layers"][number]) =>
+    layer.thickness_nm * (p.group_factors?.[String(layer.group ?? 0)] ?? 1);
+  const [exportError, setExportError] = useState("");
+  async function download() {
+    setExportError("");
+    if (isIOSApp()) {
+      try {
+        await nativeRequest({
+          op: "export",
+          name: p.name,
+          content: JSON.stringify(p, null, 2),
+        });
+      } catch {
+        setExportError("分享失败，请稍后重试。");
+      }
+      return;
+    }
     const u = URL.createObjectURL(
       new Blob([JSON.stringify(p, null, 2)], { type: "application/json" }),
     );
@@ -194,11 +216,27 @@ function ProjectDetail({ p, back }: { p: Project; back: () => void }) {
         项目
       </button>
       <h1>{p.name}</h1>
-      <p className="muted">手机中的只读副本 · {p.layers.length} 层</p>
-      <button onClick={download}>
+      <p className="muted">
+        本机副本 · {p.layers.length + (p.back_layers?.length ?? 0)} 层 ·{" "}
+        {fmt(
+          [...p.layers, ...(p.back_layers ?? [])].reduce(
+            (sum, l) => sum + effective(l),
+            0,
+          ),
+          1,
+        )}{" "}
+        nm 总厚度
+      </p>
+      {p.id === "rayflow-pocket-example-v1" && (
+        <p className="notice">
+          合成示例，使用固定折射率演示查阅流程，不代表实测材料或工艺。
+        </p>
+      )}
+      <button className="primary" onClick={() => void download()}>
         <Download size={16} />
-        导出项目副本
+        {isIOSApp() ? "分享项目副本" : "导出项目副本"}
       </button>
+      {exportError && <p role="alert">{exportError}</p>}
       <section>
         <h2>计算参数</h2>
         <dl>
@@ -224,11 +262,48 @@ function ProjectDetail({ p, back }: { p: Project; back: () => void }) {
               ? materialLabel(lookup.get(p.settings.substrate_material)!)
               : p.settings.substrate_material}
           </dd>
+          <dt>基底模型</dt>
+          <dd>
+            {
+              {
+                semi_infinite: "半无限基底",
+                incoherent: "非相干有限基底",
+                coherent: "相干有限基底",
+              }[p.settings.substrate_model ?? "semi_infinite"]
+            }
+          </dd>
+          {p.settings.substrate_model &&
+            p.settings.substrate_model !== "semi_infinite" && (
+              <>
+                <dt>基底厚度</dt>
+                <dd>{p.settings.substrate_thickness_mm} mm</dd>
+                <dt>出射介质</dt>
+                <dd>{p.settings.exit_material ?? "—"}</dd>
+                <dt>照射面</dt>
+                <dd>{p.settings.first_surface === "back" ? "背面" : "正面"}</dd>
+              </>
+            )}
         </dl>
       </section>
       <section>
         <h2>膜层结构</h2>
-        <p className="muted">按原项目顺序：基底 → 空气</p>
+        {!!p.back_layers?.length && (
+          <div className="side-tabs" role="group" aria-label="膜层表面">
+            <button
+              aria-pressed={side === "front"}
+              onClick={() => setSide("front")}
+            >
+              正面 · {p.layers.length} 层
+            </button>
+            <button
+              aria-pressed={side === "back"}
+              onClick={() => setSide("back")}
+            >
+              背面 · {p.back_layers.length} 层
+            </button>
+          </div>
+        )}
+        <p className="muted">按原项目顺序：基底 → 外侧介质；厚度包含组系数</p>
         <table>
           <thead>
             <tr>
@@ -238,22 +313,19 @@ function ProjectDetail({ p, back }: { p: Project; back: () => void }) {
             </tr>
           </thead>
           <tbody>
-            {p.layers.map((l, i) => (
+            {layers.map((l, i) => (
               <tr key={i}>
                 <td>{i + 1}</td>
                 <td className="break">
                   {materialLabel(lookup.get(l.material)!)}
                 </td>
-                <td>{fmt(l.thickness_nm, 4)}</td>
+                <td>{fmt(effective(l), 4)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </section>
-      <p className="notice">
-        此框架只查看已保存的膜系与参数，尚未接入手机端光谱计算。桌面项目 JSON
-        不包含已计算光谱，因此这里不生成或模拟 R/T 曲线。
-      </p>
+      <p className="notice">当前支持膜系与参数查阅。光谱计算请使用桌面版。</p>
     </>
   );
 }
@@ -272,8 +344,16 @@ function App() {
     projects()
       .then(setSaved)
       .catch(() =>
-        setMessage("手机存储不可用，无法保存项目。请检查浏览器设置。"),
+        setMessage(
+          isIOSApp()
+            ? "本机项目读取失败，请保留备份后重试。"
+            : "手机存储不可用，无法保存项目。请检查浏览器设置。",
+        ),
       );
+    if (isIOSApp()) {
+      setOffline("全部材料与界面已随 App 安装，可直接离线使用");
+      return;
+    }
     if (!import.meta.env.PROD) {
       setOffline("开发预览 · 离线功能请使用正式构建和 HTTPS");
       return;
@@ -341,7 +421,10 @@ function App() {
         <span className="brand">
           RayFlow <b>随行</b>
         </span>
-        <span className="edition">iPhone 预览框架</span>
+        <span className="edition">
+          <span className="status-dot" />
+          {isIOSApp() ? "本机离线" : "随行预览"}
+        </span>
       </header>
       <main>
         {message && (
@@ -359,7 +442,8 @@ function App() {
             />
           ) : (
             <>
-              <h1>材料与基底</h1>
+              <p className="eyebrow">MATERIAL LIBRARY</p>
+              <h1>材料库</h1>
               <p className="muted">
                 {materials.length} 条原始记录 · {catalogue.status_counts.ready}{" "}
                 条可用
@@ -467,13 +551,16 @@ function App() {
             <ProjectDetail p={project} back={() => setProject(null)} />
           ) : (
             <>
-              <h1>我的项目</h1>
-              <p className="muted">只读项目副本，保存在当前设备中</p>
+              <p className="eyebrow">YOUR PROJECTS</p>
+              <h1>我的膜系</h1>
+              <p className="muted">导入桌面项目，随时查阅膜层与参数</p>
               <label className="import-button">
                 <FolderOpen size={18} />
-                从“文件”导入项目 JSON
+                导入项目 JSON
                 <input
                   type="file"
+                  accept=".json,application/json"
+                  aria-label="导入项目 JSON"
                   onChange={(e) => {
                     void load(e.target.files?.[0]);
                     e.target.value = "";
@@ -488,6 +575,19 @@ function App() {
                     在桌面版导出项目 JSON，通过 AirDrop、iCloud Drive
                     或其他文件传输方式送到手机，然后导入。
                   </p>
+                  <button
+                    onClick={() =>
+                      void load(
+                        new File(
+                          [JSON.stringify(exampleProject())],
+                          "example.json",
+                          { type: "application/json" },
+                        ),
+                      )
+                    }
+                  >
+                    打开示例膜系
+                  </button>
                 </div>
               )}
               <div className="list">
@@ -500,8 +600,9 @@ function App() {
                       <span>
                         <strong>{s.project.name}</strong>
                         <small>
-                          {s.project.layers.length} 层 ·{" "}
-                          {s.project.settings.reference_nm} nm
+                          {s.project.layers.length +
+                            (s.project.back_layers?.length ?? 0)}{" "}
+                          层 · {s.project.settings.reference_nm} nm
                         </small>
                       </span>
                       <ChevronRight size={18} />
@@ -528,16 +629,18 @@ function App() {
           ))}
         {tab === "about" && (
           <>
-            <h1>随时查阅，随处研究</h1>
+            <p className="eyebrow">RAYFLOW POCKET</p>
+            <h1>设置与说明</h1>
             <section>
               <h2>离线状态</h2>
               <p role="status">{offline}</p>
               <p className="muted">
-                首次使用需完整下载。iPhone Safari 中选择“分享 →
-                添加到主屏幕”，可像应用一样打开。
+                {isIOSApp()
+                  ? "材料查询、项目查阅均在本机完成，无需连接电脑。"
+                  : "iPhone Safari 中选择“分享 → 添加到主屏幕”，可像应用一样打开。"}
               </p>
             </section>
-            <DeviceCheck materialCount={materials.length} />
+            {!isIOSApp() && <DeviceCheck materialCount={materials.length} />}
             <section>
               <h2>内置资料</h2>
               <p>
@@ -552,7 +655,9 @@ function App() {
             <section>
               <h2>项目与隐私</h2>
               <p>
-                项目仅保存在本机浏览器存储中，不上传到服务器，不自动同步。浏览器清理数据或系统回收存储可能移除副本，请保留电脑原件。
+                {isIOSApp()
+                  ? "项目保存在 App 的本机资料目录，不上传、不自动同步。卸载 App 会移除这些副本，请通过分享保留备份。"
+                  : "项目保存在本机浏览器存储中，不上传、不自动同步。清理浏览器数据可能移除副本，请保留原件。"}
               </p>
               <p>
                 当前支持项目 JSON 查阅及原样导出；暂不支持 TFD 直接导入、SQLite
@@ -560,7 +665,8 @@ function App() {
               </p>
             </section>
             <p className="muted">
-              RayFlow 随行 · 框架预览 0.1 · 材料库 {catalogue.catalogue_version}
+              RayFlow 随行 · iOS 预览 0.1.0 · 材料库{" "}
+              {catalogue.catalogue_version}
             </p>
           </>
         )}
@@ -568,8 +674,8 @@ function App() {
       <nav aria-label="主要导航">
         {[
           ["materials", "材料", BookOpen],
-          ["projects", "项目", FolderOpen],
-          ["about", "说明", Info],
+          ["projects", "膜系", Layers],
+          ["about", "设置", Settings],
         ].map(([id, label, Icon]) => {
           const I = Icon as typeof Info;
           return (

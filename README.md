@@ -71,7 +71,7 @@ React UI → Tauri 桌面宿主 → JSON 应用服务
 
 主光谱窗口持有唯一 Project / Workspace 状态；原生工具窗口通过受校验命令编辑，接收只读投影，自动计算队列只发布最新结果。详见 [多窗口工作台设计](docs/0.1.5-多窗口工作台设计.md)。
 
-Optical Core 不依赖数据库、文件系统、UI、TFCalc 解析器或 AI。Python 进程通过 JSON 收发结果，打包后不依赖用户安装 Python。浏览器开发桥接仍复用相同内核；独立浏览器光谱计算尚未实现。新增独立的 [iPhone 随行查阅框架](docs/iPhone随行框架.md)，内置完整材料库，支持只读项目导入与本机保存，不连接桌面计算桥。
+Optical Core 不依赖数据库、文件系统、UI、TFCalc 解析器或 AI。Python 进程通过 JSON 收发结果，打包后不依赖用户安装 Python。浏览器开发桥接仍复用相同内核；独立浏览器光谱计算尚未实现。新增独立的 [iOS 随行 App](docs/iOS随行App.md)，内置完整材料库，支持只读项目导入与本机保存，不连接桌面计算桥。
 
 ## Workspace
 
@@ -148,9 +148,9 @@ node scripts/run_python.mjs scripts/validate_portable_release.py
 
 下一阶段见 [当前开发顺序](docs/当前开发顺序.md)。旧数值证据保留于 [光谱引擎验收](docs/V0.1.1-光谱引擎验收.md)，用户工程与升级前数据库副本均未替换。
 
-## iPhone 随行框架（预览）
+## iOS 随行 App（0.1.0 预览）
 
-`npm run mobile:dev` 启动手机界面开发服务，`npm run mobile:build` 构建独立静态包，`npm run mobile:preview` 预览 `/mobile.html`。含完整 1,211 条材料/基底记录、n/k 查询、只读项目 JSON 导入、IndexedDB 本机保存及主屏幕光学图标。离线安装需 HTTPS；未发布 iOS 原生安装包，也未进行 iPhone 真机验收。详见 [使用与开发说明](docs/iPhone随行框架.md)。
+`npm run ios:prepare` 准备内置资源，使用 Xcode 打开 `ios/RayFlow.xcodeproj` 运行。SwiftUI / WebKit App 无需电脑或服务器，提供完整 1,211 条材料库、n/k 查询、v1/v2 项目只读导入、正背膜层查阅、本机保存及系统分享。界面为材料、膜系、设置三个入口。当前不含手机光谱计算与项目编辑，未发布已签名 IPA / TestFlight，未完成 iPhone 真机验收。详见 [iOS 使用与构建说明](docs/iOS随行App.md) 和 [更新报告](docs/更新报告/iOS-0.1.0预览更新报告.md)。网页预览仍可使用 `npm run mobile:dev`。
 
 ### 0.2.3 开发验证
 
